@@ -1,6 +1,7 @@
 import type { GameResult } from "../stats/types";
 import { evaluateGame } from "../stats/evaluate";
 import { GameTrendChart } from "./GameTrendChart";
+import { GameHistoryTrendChart } from "./GameHistoryTrendChart";
 
 type GameStatsModalMode = "current" | "history";
 
@@ -96,7 +97,7 @@ export function GameStatsModal({
             <p className="text-xs text-slate-400 mt-1">
               {mode === "current"
                 ? "步数为横轴，分数为纵轴，展示本局每一步的得分变化"
-                : "步数为横轴，分数为纵轴，每个点代表一局游戏的终局数据"}
+                : "局数为横轴，步数为纵轴，展示达成2048的进步趋势（步数越少越好）"}
             </p>
           </div>
           <button
@@ -161,12 +162,16 @@ export function GameStatsModal({
         )}
 
         <div className="mb-4">
-          <GameTrendChart
-            data={chartData}
-            highlightId={highlightId}
-            xName="步数"
-            yName="分数"
-          />
+          {mode === "current" ? (
+            <GameTrendChart
+              data={chartData}
+              highlightId={highlightId}
+              xName="步数"
+              yName="分数"
+            />
+          ) : (
+            <GameHistoryTrendChart history={history} />
+          )}
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-slate-800">

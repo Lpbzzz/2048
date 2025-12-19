@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import * as echarts from "echarts/core";
 import { LineChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
@@ -29,6 +29,25 @@ export function GameTrendChart({
 }: GameTrendChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<EChartsType | null>(null);
+  const resizeTimerRef = useRef<number | null>(null);
+
+  // 使用 useMemo 缓存图表数据
+  const seriesData = useMemo(
+    () =>
+      data.map((item) => ({
+        value: [item.x, item.y],
+        itemStyle:
+          item.id && item.id === highlightId
+            ? {
+                color: "#22c55e",
+              }
+            : {
+                color: "#38bdf8",
+              },
+        symbolSize: item.id && item.id === highlightId ? 14 : 8,
+      })),
+    [data, highlightId]
+  );
 
   useEffect(() => {
     if (!containerRef.current) {
@@ -40,19 +59,6 @@ export function GameTrendChart({
       chart = echarts.init(containerRef.current);
       chartRef.current = chart;
     }
-
-    const seriesData = data.map((item) => ({
-      value: [item.x, item.y],
-      itemStyle:
-        item.id && item.id === highlightId
-          ? {
-              color: "#22c55e",
-            }
-          : {
-              color: "#38bdf8",
-            },
-      symbolSize: item.id && item.id === highlightId ? 14 : 8,
-    }));
 
     const option: EChartsOption = {
       grid: {
@@ -148,24 +154,26 @@ export function GameTrendChart({
     }
 
     chart.setOption(option);
-    chart.resize();
 
+    // 防抖处理的 resize
     const handleResize = () => {
-      if (chartRef.current) {
-        chartRef.current.resize();
+      if (resizeTimerRef.current) {
+        window.cancelAnimationFrame(resizeTimerRef.current);
       }
+      resizeTimerRef.current = window.requestAnimationFrame(() => {
+        chart?.resize();
+      });
     };
 
     window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      if (chartRef.current) {
-        chartRef.current.dispose();
-        chartRef.current = null;
+      if (resizeTimerRef.current) {
+        window.cancelAnimationFrame(resizeTimerRef.current);
       }
     };
-  }, [data, highlightId]);
+  }, [seriesData, xName, yName]);
 
   return <div ref={containerRef} className="w-full h-64" />;
 }

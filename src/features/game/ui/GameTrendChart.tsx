@@ -1,0 +1,171 @@
+import { useEffect, useRef } from "react";
+import * as echarts from "echarts/core";
+import { LineChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import type { EChartsType } from "echarts/core";
+import type { EChartsOption } from "echarts";
+
+echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+
+type TrendPoint = {
+  id?: string;
+  x: number;
+  y: number;
+};
+
+type GameTrendChartProps = {
+  data: TrendPoint[];
+  highlightId?: string;
+  xName: string;
+  yName: string;
+};
+
+export function GameTrendChart({
+  data,
+  highlightId,
+  xName,
+  yName,
+}: GameTrendChartProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<EChartsType | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) {
+      return;
+    }
+
+    let chart = chartRef.current;
+    if (!chart) {
+      chart = echarts.init(containerRef.current);
+      chartRef.current = chart;
+    }
+
+    const seriesData = data.map((item) => ({
+      value: [item.x, item.y],
+      itemStyle:
+        item.id && item.id === highlightId
+          ? {
+              color: "#22c55e",
+            }
+          : {
+              color: "#38bdf8",
+            },
+      symbolSize: item.id && item.id === highlightId ? 14 : 8,
+    }));
+
+    const option: EChartsOption = {
+      grid: {
+        left: 50,
+        right: 16,
+        top: 30,
+        bottom: 40,
+      },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: {
+          type: "cross",
+          crossStyle: {
+            color: "#64748b",
+          },
+        },
+        backgroundColor: "rgba(15, 23, 42, 0.95)",
+        borderColor: "#475569",
+        borderWidth: 1,
+        textStyle: {
+          color: "#e2e8f0",
+        },
+        formatter: (params: any) => {
+          if (!params || params.length === 0) {
+            return "";
+          }
+          const param = params[0];
+          const value = param.value;
+          if (!value) {
+            return "";
+          }
+          const [steps, score] = value;
+          return `<div style="padding: 4px;">
+            <div style="color: #94a3b8; font-size: 12px; margin-bottom: 4px;">数据点</div>
+            <div style="font-size: 14px; font-weight: bold; color: #22c55e;">步数: ${steps}</div>
+            <div style="font-size: 14px; font-weight: bold; color: #38bdf8;">分数: ${score}</div>
+          </div>`;
+        },
+      },
+      xAxis: {
+        type: "value",
+        name: xName,
+        nameLocation: "middle",
+        nameGap: 25,
+        min: 0,
+        minInterval: 1,
+        axisLine: { lineStyle: { color: "#64748b" } },
+        axisLabel: {
+          color: "#94a3b8",
+          formatter: (value: number) => Math.floor(value).toString(),
+        },
+        splitLine: { lineStyle: { color: "#1e293b" } },
+      },
+      yAxis: {
+        type: "value",
+        name: yName,
+        nameLocation: "middle",
+        nameGap: 40,
+        min: 0,
+        axisLine: { lineStyle: { color: "#64748b" } },
+        axisLabel: { color: "#94a3b8" },
+        splitLine: { lineStyle: { color: "#1e293b" } },
+      },
+      series: [
+        {
+          type: "line",
+          smooth: true,
+          data: seriesData,
+          lineStyle: { color: "#38bdf8", width: 2 },
+          showSymbol: false,
+          symbolSize: 8,
+          itemStyle: {
+            color: "transparent",
+            borderWidth: 0,
+          },
+          emphasis: {
+            focus: "series",
+            scale: true,
+            itemStyle: {
+              color: "#22c55e",
+              borderColor: "#22c55e",
+              borderWidth: 3,
+              shadowBlur: 10,
+              shadowColor: "rgba(34, 197, 94, 0.5)",
+            },
+          },
+        } as any,
+      ],
+    };
+
+    if (!chart) {
+      return;
+    }
+
+    chart.setOption(option);
+    chart.resize();
+
+    const handleResize = () => {
+      if (chartRef.current) {
+        chartRef.current.resize();
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (chartRef.current) {
+        chartRef.current.dispose();
+        chartRef.current = null;
+      }
+    };
+  }, [data, highlightId]);
+
+  return <div ref={containerRef} className="w-full h-64" />;
+}

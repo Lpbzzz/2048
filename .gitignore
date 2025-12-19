@@ -38,3 +38,4 @@ coverage/
 
 # Lock files (optional, 根据团队习惯)
 # pnpm-lock.yaml
+.vercel

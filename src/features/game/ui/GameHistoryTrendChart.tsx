@@ -119,9 +119,22 @@ export function GameHistoryTrendChart({ history }: GameHistoryTrendChartProps) {
         nameLocation: "middle",
         nameGap: 40,
         min: 0,
+        minInterval: 1,
+        splitNumber: Math.min(
+          8,
+          Math.ceil(Math.max(...seriesData.map((d) => d[1])) / 50) * 2
+        ),
         axisLine: { lineStyle: { color: "#64748b" } },
-        axisLabel: { color: "#94a3b8" },
-        splitLine: { lineStyle: { color: "#1e293b" } },
+        axisLabel: {
+          color: "#94a3b8",
+          formatter: (value: number) => Math.floor(value).toString(),
+        },
+        splitLine: {
+          lineStyle: {
+            color: "#1e293b",
+            type: "dashed",
+          },
+        },
       },
       series: [
         {
